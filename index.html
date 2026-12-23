@@ -18,6 +18,8 @@ input:focus{border-color:#63b3b8}
 button{border:0;padding:11px;font-weight:600;cursor:pointer;background:linear-gradient(#8fe8c9,#5cc3a8);color:#0e2b24;transition:opacity .15s}
 button:hover:not(:disabled){opacity:.92}
 button:disabled{background:#2a3035;color:#97a4aa;cursor:not-allowed}
+.ip-err{font-size:.78rem;color:#ff6b81;margin:-10px 0 12px;display:none}
+.ip-err.show{display:block}
 #msg{margin-top:12px;text-align:center;font-size:.85rem;min-height:1.4em;color:#cbd5e1}
 .result-box{margin-top:16px;padding:14px;border-radius:10px;background:#0d1113;border:1px solid rgba(92,195,168,.5);display:none}
 .result-box.show{display:block}
@@ -33,8 +35,9 @@ button:disabled{background:#2a3035;color:#97a4aa;cursor:not-allowed}
 <main>
   <h1>🔑 สร้าง License Key</h1>
   <form id="f">
-    <label for="ip">IP เซิร์ฟเวอร์</label>
+    <label for="ip">IP เซิร์ฟเวอร์ (Public IP)</label>
     <input id="ip" placeholder="เช่น 203.0.113.10" autocomplete="off">
+    <p id="ipErr" class="ip-err">ไม่อนุญาตให้ใช้ localhost หรือ 127.0.0.1 กรุณาใส่ Public IP จริงของเซิร์ฟเวอร์</p>
     <label for="name">ชื่อเซิร์ฟ</label>
     <input id="name" placeholder="ชื่อเซิร์ฟเวอร์ของคุณ" maxlength="60" autocomplete="off">
     <button id="send" disabled>สร้าง License Key</button>
@@ -57,12 +60,22 @@ button:disabled{background:#2a3035;color:#97a4aa;cursor:not-allowed}
 const URL_SHEET = 'https://script.google.com/macros/s/AKfycbzpTD280ulwS5lQwF8tfXXYfvQurBUDR0zfeM5bPKnh3zpKypBnnul-EnP0MSaz3YUA/exec';
 
 const $ = id => document.getElementById(id);
-const okIp = v => /^((25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(25[0-5]|2[0-4]\d|1?\d?\d)$/.test(v);
+const isIpv4 = v => /^((25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(25[0-5]|2[0-4]\d|1?\d?\d)$/.test(v);
+const isBlockedIp = v => {
+  const s = v.toLowerCase();
+  if (!s) return false;
+  if (s === 'localhost' || s.includes('localhost')) return true;
+  if (/^(127\.|0\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[0-1])\.)/.test(s)) return true;
+  return false;
+};
+const okIp = v => isIpv4(v) && !isBlockedIp(v);
 const data = () => ({ ip: $('ip').value.trim(), name: $('name').value.trim() });
 let busy = false;
 
 function check() {
   const d = data();
+  const blocked = isBlockedIp(d.ip);
+  $('ipErr').classList.toggle('show', blocked);
   $('send').disabled = busy || !(okIp(d.ip) && d.name);
 }
 
